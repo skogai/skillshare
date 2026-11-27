@@ -1,0 +1,15 @@
+{
+  "links": {
+    "aube": "/home/skogix/.local/share/mise/installs/aube/2.10.1/.mise-packslip/repo/skills/aube",
+    "communique": "/home/skogix/.local/share/mise/installs/communique/1.9.0/.mise-packslip/repo/skills/communique",
+    "fnox": "/home/skogix/.local/share/mise/installs/fnox/1.44.0/.mise-packslip/repo/skills/fnox",
+    "hk-configure": "/home/skogix/.local/share/mise/installs/hk/2.14.0/skills/hk-configure",
+    "hk-debug": "/home/skogix/.local/share/mise/installs/hk/2.14.0/skills/hk-debug",
+    "mbx": "/home/skogix/.local/share/mise/installs/mr-boxington/1.31.0/.mise-packslip/repo/skills/mbx",
+    "packslip": "/home/skogix/.local/share/mise/installs/packslip/1.11.5/.mise-packslip/repo/skills/packslip",
+    "pitchfork": "/home/skogix/.local/share/mise/installs/pitchfork/2.32.4/.mise-packslip/repo/skills/pitchfork",
+    "usage": "/home/skogix/.local/share/mise/installs/usage/7.4.1/.mise-packslip/repo/skills/usage",
+    "worktrunk": "/home/skogix/.local/share/mise/installs/worktrunk/0.83.0/.mise-packslip/repo/skills/worktrunk",
+    "wt-switch-create": "/home/skogix/.local/share/mise/installs/worktrunk/0.83.0/.mise-packslip/repo/skills/wt-switch-create"
+  }
+}
