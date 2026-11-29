@@ -1,6 +1,11 @@
 {
   "version": 1,
   "entries": {
+    "_skogai-skillshare": {
+      "source": "https://github.com/skogai/skillshare.git",
+      "tracked": true,
+      "branch": "master"
+    },
     "skillshare": {
       "source": "github.com/runkids/skillshare/skills/skillshare",
       "type": "github-subdir",
@@ -32,5 +37,10 @@
         "scripts/run.sh": "sha256:e434ebdb7d3ae0b37c00ddc36687bc975da9e766b8cb863f9aed9a624ebbdfa9"
       }
     }
+  },
+  "audit_accepted": {
+    "_skogai-skillshare": [
+      "a110205e4b70bd0cfdeb0c95466d10f7fb343f081c7ab3e9585ac3c4b12335b2"
+    ]
   }
 }
