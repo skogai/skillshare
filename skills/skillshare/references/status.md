@@ -88,9 +88,12 @@ Use `skillshare analyze --json` to inspect description/body size and estimated c
 cost per target. Estimates describe loaded skill text, not measured billing or cache savings.
 Use `--no-tui` for plain terminal output. A whole-source run also lists MCP tool-definition
 tokens per MCP target (and `--json` adds `mcp`) once `skillshare mcp check --live` has counted
-servers. The lint warns when a SKILL.md body passes 500 lines (`body-too-long`).
+servers. The lint warns when a SKILL.md body passes 500 lines (`body-too-long`) or about 5000
+tokens, when name and description pass about 300 tokens, and on hidden files or symlinks in
+the skill folder. `skillshare analyze --fail-on error` (or `warning`) exits 1 when any source
+skill has lint issues at that severity or worse, for CI.
 
-For Claude Code, Codex and Pi targets, `analyze` also reads the tool's own session logs
+For Claude Code, Codex, Pi and OMP targets (and targets they read, such as `universal`), `analyze` also reads the tool's own session logs
 (read-only) and adds `usage` to each skill (`count` in the last 30 days, `last_used`, and for
 Claude `by_user`/`by_agent`) and to the target (`unused_skills`, `unused_tokens`). A skill with
 `usage.count: 0` is a candidate to disable; a target or skill without `usage` has no data,
@@ -141,6 +144,12 @@ every target and `doctor` and `status` warn. Run `skillshare enable skillshare -
 
 **pixi installs** (the `skillshare` conda package): the CLI binary is never replaced, even with `--force`;
 `upgrade` prints `pixi global update skillshare`, or `pixi upgrade skillshare` in a pixi project. The skill still updates.
+
+**Built-in skill kept out of Git:** when the source's repository ignores the skill folder and does not
+track it, but does not ignore `.metadata.json`, `upgrade` installs it without writing `.metadata.json`
+and reports `local to this machine`; `update` does not update it (use `upgrade`). If a `.metadata.json`
+that Git tracks still has its entry, the first such `upgrade` removes that entry, which the user
+commits once.
 
 **After upgrading skill:** `skillshare sync`
 

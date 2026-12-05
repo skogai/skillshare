@@ -19,6 +19,9 @@ extension API; Pi compatibility is not guaranteed. Native `hooks/pre` and
 Droid's legacy `hooks/hooks.json`, Claude's project `settings.local.json` and
 Git config) with `"importable": false`.
 Pi and OMP share `PI_CODING_AGENT_DIR`; colliding output paths block before writes.
+An invalid entry still lists (exit 0): check `source.problems` in `hooks list --json`;
+each names the entry, its error and, for an Antigravity hooks group, a `fix`. Sync
+and other writes refuse until every problem is fixed (`hooks edit`) or removed.
 
 ```bash
 skillshare hooks list --json
@@ -145,7 +148,10 @@ scanning/recognizers and doctor checks are not implemented in this phase.
 Inspect old hookdir copies manually before migration; Git can execute both.
 Management never executes hooks. Native Windows execution is unverified.
 
-OpenCode probes the installed major with `--version`: v1 keeps flat `.ts` output;
+OpenCode probes the installed major with `--version`. Without an account `cli`,
+the probe runs `SKILLSHARE_OPENCODE_CLI` (machine-local), else `opencode` on
+`PATH`, else the CLI OpenCode Desktop bundles; an account `cli` runs as given.
+v1 keeps flat `.ts` output;
 v2 writes a package directory, manifest and directory URL in `opencode.json(c)`.
 Use `package` instead of `code`/`codeFile` to retain a relative-filename → UTF-8
 contents map, including package.json and dependencies. Native directory imports

@@ -35,7 +35,7 @@ When adding a new package, omit `--source-ref` to follow the remote's default br
 or the ref named in a GitHub folder or Herdr mod link. Updates reuse the selected ref;
 omitting the flag on update does not unpin an existing package.
 Adding a plugin does not schedule automatic updates; run `check` and `update` later.
-`sync --all` does not update or sync plugins; use `plugin update --all` (`-a`) to update all managed plugins.
+`sync --all` does not sync plugins unless `--plugins` is added (`sync --all --plugins` runs plugin sync last; it never updates); use `plugin update --all` (`-a`) to update all managed plugins.
 To follow a branch again after a pin, run `plugin update NAME --source-ref BRANCH`: the stored
 ref becomes that branch, and later updates fetch its latest commit. Pin a tag or commit only
 when the user asks for that version.
@@ -56,12 +56,16 @@ skillshare plugin add ./plugin-directory --plugin demo --target claude --dry-run
 skillshare plugin add npm:@scope/package --target pi --dry-run --json -g
 ```
 
-`add` accepts a local folder, owner/repo, or HTTPS Git URL. For Pi it also accepts
-`npm:<package>[@version]` (packages listed on pi.dev): Pi downloads it and runs its install
-scripts, so nothing is reviewed first. Given a pi.dev page (`https://pi.dev/packages/<package>`)
+`add` accepts a local folder, owner/repo, or HTTPS Git URL. For Pi and Oh My Pi it also
+accepts `npm:<package>[@version]` (packages listed on pi.dev). Pi downloads it and runs its
+install scripts, so nothing is reviewed first. For Oh My Pi, Skillshare downloads the tarball
+from the public npm registry, verifies its sha512 integrity, previews that copy, and OMP
+installs it like a marketplace plugin (then bun, without install scripts); OMP takes only a
+bare name or an exact version, and `check`/`update` follow npm's latest. Given a pi.dev page (`https://pi.dev/packages/<package>`)
 or a `pi install npm:<package>` command, pass `npm:<package>`; the CLI does not convert them.
-It needs a Pi `--target` (not an account running
-another executable), takes no `--source-ref`, `--entry` or `--plugin`, and `discover` rejects
+It needs a Pi or `omp` `--target` (not a Pi account running
+another executable), takes no `--source-ref` or `--entry` (nor `--plugin`, except to choose
+among several plugins for OMP), and `discover` rejects
 it. Pi keeps one entry per package name; another version replaces it and keeps its extension
 filters, and `update` skips a package pinned to an exact version. `check` compares a
 package added without a version with npm's latest; a range, tag or private registry is left
@@ -108,7 +112,8 @@ skillshare plugin enable demo --target codex --no-tui -g
 
 Enable/disable only select targets for synchronization. Deselecting a managed
 binding removes its installation on the next sync, but keeps the definition.
-This is not native enable/disable. `sync --all` does not include plugins.
+A target the package has no binding for fails; add it with `plugin add SOURCE --name NAME --target TARGET`.
+This is not native enable/disable. `sync --all` includes plugins only with `--plugins`.
 
 ## Update and remove
 
@@ -152,7 +157,12 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   `mods/<id>/main.js`, copied to `<home>/mods/<id>` (home `$HERDR_APP_HOME`, default `~/.config/herdr-app`);
   `--entry bin/<command>` installs a launcher and prints its stable managed entry path (macOS and Linux).
   The whole folder is managed; local edits block replacement and removal. Foreign mods or launchers are refused; move them aside. Skipped
-  by sync/check/update where the Herdr home is absent.
+  by sync/check/update where the Herdr home is absent. `add` of one mod with Herdr open on this computer also adds
+  the mod's panel (its `mod.json` dock, or the Skillshare panel's button and panel) to the layout in use and keeps the
+  window there; a Herdr-shipped layout (`main`, `terminals`, `win98`) is cloned once as `<name>-skillshare` first.
+  Disable+sync and remove take out only that mod's nodes; remove deletes the clone once it is unchanged and empty.
+  With Herdr closed, the Dashboard and CLI install the files only (`herdrNote` says why; run `add` again later, or use the Dashboard menu's **Show panel in Herdr**, offered while the inventory's `herdrPanelMissing` is set). `--place` makes placing
+  required, `--no-place` skips it. The Layout package `herdr/skillshare` installs the same panel as `herdr/skillshare-mod`.
 - Pi: `package.json` with a `pi` resource manifest or `pi-package` conventions. Native install/remove; read-only
   settings inventory honors `PI_CODING_AGENT_DIR`. Project trust must be completed
   in Pi; do not bypass it with automatic approval flags.
@@ -176,7 +186,7 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   settings and `trust.json` are never written and Skillshare never trusts the project. A
   global source with credentials or a query, or a project/global entry it can't read
   exactly, keeps the affected packages read-only.
-- OMP (`omp`): marketplace-backed local/Git plugins use reviewed snapshots and native
+- OMP (`omp`): marketplace-backed local/Git plugins and `npm:` packages use reviewed snapshots and native
   fresh-cache installation with post-operation inventory verification. The reviewed
   runtime destination must also be absent; existing directories and links are never
   replaced. Preview binds that path and install rechecks it. Native 18.6.1+
@@ -190,7 +200,14 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   native ACLs, and interrupted removal can be retried. Do not run native plugin
   mutations concurrently; their writer does not share the adapter lock.
   Updates never run OMP's native upgrade: they remove the scope's registration with the
-  same adapter and install the reviewed commit under a fresh cache identity. An update whose
+  same adapter and install the reviewed commit under a fresh cache identity. The commit is
+  downloaded and checked before the removal, so an unreadable source leaves the old install
+  and fails the update; an install that fails after the removal stays `pending: install` until
+  the next `update` finishes it. Old identities pile up until `skillshare plugin prune
+  --target omp [--dry-run] [--json]` removes the marketplaces, cache folders and snapshots
+  this config created that nothing uses: not named by its plugin state, not installed, and
+  not registered or linked by the user registry, OMP's `project_registries.json` index or a
+  project any Skillshare config installed into. An unreadable registry removes nothing. An update whose
   removal cannot be verified is blocked (`update --all` reports a failed outcome and continues other targets); imported code is not
   upgraded without a reviewed source. Native `.omp-plugin/marketplace.json` catalogs take precedence; Claude catalogs
   are a fallback only when no OMP catalog exists, not when an entry is missing or invalid.
@@ -204,6 +221,14 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   targets: `config_dir` does not redirect its plugin store. Preview never calls native
   `--dry-run`. OMP has no project trust prompt; plugin extensions/tools may execute
   in-process on its next startup. Keep every plugin's resources together.
+  When the plugin's `package.json` lists `dependencies` or `optionalDependencies`,
+  Skillshare runs `bun install --production --omit=peer --ignore-scripts` in OMP's cache
+  folder after installing; no install script runs. bun must be on `PATH`, or the install
+  is blocked. If bun fails, the plugin is removed from that scope again (cache kept); an
+  update has already removed the previous version, so sync again after fixing the cause.
+  `sync`/`update` install missing dependencies in place for a plugin whose cache lacks one
+  its `package.json` lists (earlier installs, interrupted bun runs); a failure leaves the plugin as it was, and a
+  missing bun only adds a note without blocking the sync.
   The target's Extensions tab groups plugins by inspected package root and other
   files by source/scope/directory. Plugin headers use the native package name and
   known manifest version; shared folders are plugin-relative, with full paths in
@@ -228,13 +253,20 @@ OMP and OpenCode, never falling back to global scope. An update reports failed t
   against the account's config directory, through `CLAUDE_CONFIG_DIR`, `CODEX_HOME`,
   `OPENCODE_CONFIG_DIR` or `PI_CODING_AGENT_DIR`, and the account keeps its own bindings. Global scope only. With
   `cli:` it runs that compatible CLI instead (such as `omo` for Pi); a Pi account also sets
-  `SENPI_CODING_AGENT_DIR` and `OMO_CODING_AGENT_DIR`. A missing CLI fails, with no fallback.
+  `SENPI_CODING_AGENT_DIR` and `OMO_CODING_AGENT_DIR`. A missing CLI never falls back to the default one; `plugin sync` skips that account like any Agent whose CLI is missing here.
+- `plugin sync` skips an Agent whose CLI is not installed on this machine (one `skipped: omp (not installed here)`
+  line per Agent, exit 0, `skippedTargets` in `--json`) and applies the rest; the skipped binding keeps its receipt and
+  pending removal for a later sync, and its source is not fetched. Naming that Agent with `--target`, a failing CLI, and other actions still block.
 - Codex without `cli:`: `codex` on PATH, then Homebrew (`/opt/homebrew/bin`, `/usr/local/bin`) or the
   Windows installer (`%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`)
   and the CLI shipped in the Codex desktop app (macOS `ChatGPT.app`, or `Codex.app` from an older install, Windows
   `%LOCALAPPDATA%\OpenAI\Codex\bin\<version>`). The machine-local env var
   `SKILLSHARE_CODEX_CLI` overrides the search; prefer it over a path in a shared config.
   The missing-CLI error lists every place searched.
+- OpenCode without `cli:`: `opencode` on PATH, then the `opencode-cli` that OpenCode Desktop
+  bundles (stable, then Beta and Dev; macOS app `Contents/Resources`, Windows
+  `%LOCALAPPDATA%\Programs\ai.opencode.desktop*\resources`, Linux `/opt/OpenCode*/resources`, plus
+  earlier Electron/Tauri folders). `SKILLSHARE_OPENCODE_CLI` overrides the search; hooks use the same one.
 - Local directory plugins cannot import unowned folders or marketplace installs.
   Pi 0.99.2 or later can import supported filtered entries without changing
   native settings. Preview shows retained keys; raw entries stay in private state
@@ -272,6 +304,8 @@ automation must provide explicit arguments and use `--json` or `--no-tui`.
   updates require known native enabled state (`agy plugin list --json`); disabled or
   imported installations must be updated in agy.
 - Grok install/update requires native trust; never add `--trust` automatically.
+- A Claude Code mod (`hooks/hooks.json` with `modules` and no hook events) runs only in
+  Claude Code; other Agents that read Claude manifests are not offered its hooks.
 - Kimi, Hermes, and Devin discovery does not authorize native installation,
   capability consent, or cloud changes. Explain the adapter limitation.
 - Registration is not proof of resource loading. Verify inside the target Agent.
@@ -322,6 +356,7 @@ When a shared source-managed target changes source, `plugin sync NAME` (or
 `plugin update NAME`) reviews cleanup and replacement together. For OMP, a runtime
 link is treated as about to be freed only when the same plan verifies its old
 installation owns that exact link. Cleanup runs before the replacement installs;
-shared cache and plugin settings are retained. Foreign links, real directories,
+for OMP, the new source is downloaded and checked first, so when it can't be read
+the old installation stays as it was. Shared cache and plugin settings are retained. Foreign links, real directories,
 and competing owners still block replacement. If cleanup or installation fails,
 run sync again to retry the remaining local work.
